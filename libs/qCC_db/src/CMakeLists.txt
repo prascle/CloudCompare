@@ -69,3 +69,15 @@ target_sources( ${PROJECT_NAME}
 		${CMAKE_CURRENT_LIST_DIR}/ccXRayDrawScope.cpp
 		${CMAKE_CURRENT_LIST_DIR}/ccXRayExposure.cpp
 )
+
+if( LINUX )
+	target_sources( ${PROJECT_NAME}
+		PUBLIC
+			${CMAKE_CURRENT_LIST_DIR}/ccLog.cpp
+	)
+else()
+	target_sources( ${PROJECT_NAME}
+		PRIVATE
+			${CMAKE_CURRENT_LIST_DIR}/ccLog.cpp
+	)
+endif()

@@ -3544,7 +3544,12 @@ void ccCompass::exportToSVG()
 	QSettings settings;
 	settings.beginGroup(ccPS::SaveFile());
 	QString currentPath = settings.value(ccPS::CurrentPath(), ccFileUtils::defaultDocPath()).toString();
+#ifdef Q_OS_MAC
+	QString filename = QFileDialog::getSaveFileName(m_dlg, tr("SVG Output file"), currentPath, tr("SVG files (*.svg)"),
+	 	 											nullptr, QFileDialog::Options() | QFileDialog::DontUseNativeDialog);
+#else
 	QString filename = QFileDialog::getSaveFileName(m_dlg, tr("SVG Output file"), currentPath, tr("SVG files (*.svg)"));
+#endif
 	if (filename.isEmpty())
 	{
 		//process cancelled by the user
@@ -3568,7 +3573,12 @@ void ccCompass::onSave()
 	QSettings settings;
 	settings.beginGroup(ccPS::SaveFile());
 	QString currentPath = settings.value(ccPS::CurrentPath(), ccFileUtils::defaultDocPath()).toString();
+#ifdef Q_OS_MAC
+	QString filename = QFileDialog::getSaveFileName(m_dlg, tr("Output file"), currentPath, tr("CSV files (*.csv *.txt);;XML (*.xml)"),
+													nullptr, QFileDialog::Options() | QFileDialog::DontUseNativeDialog);
+#else
 	QString filename = QFileDialog::getSaveFileName(m_dlg, tr("Output file"), currentPath, tr("CSV files (*.csv *.txt);;XML (*.xml)"));
+#endif
 	if (filename.isEmpty())
 	{
 		//process cancelled by the user

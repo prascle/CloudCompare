@@ -45,14 +45,30 @@ else()
 	set( CC_MACOS_BUNDLE OFF )
 endif()
 
+# Install prerequisite libraries
+if ( APPLE )
+option( INSTALL_PREREQUISITE_LIBRARIES "install the external prerequisite libraries (standalone install)" OFF)
+else()
+option( INSTALL_PREREQUISITE_LIBRARIES "install the external prerequisite libraries (standalone install)" ON)
+endif()
+message( STATUS "INSTALL_PREREQUISITE_LIBRARIES: ${INSTALL_PREREQUISITE_LIBRARIES}" )
+
 # Define target folders
 # (now that ccViewer can have its own plugins, qCC and ccViewer must fall in separate folders!
-if(WIN32 OR CC_MACOS_BUNDLE)
-	set( CLOUDCOMPARE_DEST_FOLDER CloudCompare )
-	set( CCVIEWER_DEST_FOLDER ccViewer )
+if(WIN32)
+	if ( BUILD_PYPI )
+		set( CLOUDCOMPARE_DEST_FOLDER "${CMAKE_INSTALL_PREFIX}/cloudComPy" )
+		set( CCVIEWER_DEST_FOLDER "${CMAKE_INSTALL_PREFIX}/cloudComPy" )
+	else()
+		set( CLOUDCOMPARE_DEST_FOLDER CloudCompare )
+		set( CCVIEWER_DEST_FOLDER ccViewer )
+	endif()
+elseif( APPLE )
+	set( CLOUDCOMPARE_DEST_FOLDER "${CMAKE_INSTALL_PREFIX}/cloudComPy/CloudCompare" )
+	set( CCVIEWER_DEST_FOLDER "${CMAKE_INSTALL_PREFIX}/cloudComPy/ccViewer" )
 else()
-	set( CLOUDCOMPARE_DEST_FOLDER bin )
-	set( CCVIEWER_DEST_FOLDER bin )
+	set( CLOUDCOMPARE_DEST_FOLDER "${CMAKE_INSTALL_PREFIX}/cloudComPy" )
+	set( CCVIEWER_DEST_FOLDER "${CMAKE_INSTALL_PREFIX}/cloudComPy" )
 endif()
 
 if( WIN32 )
@@ -61,26 +77,14 @@ if( WIN32 )
     if( ${OPTION_BUILD_CCVIEWER} )
         list( APPEND INSTALL_DESTINATIONS ${CCVIEWER_DEST_FOLDER} )
 	endif()
-elseif( UNIX AND NOT CC_MACOS_BUNDLE )
-	# RPATH Linux/Unix (and macOS without macdeployqt, e.g. for package managers):
-	# (dynamic) libs are put in $prefix/$lib/cloudcompare, since they are only used
-	# by qCC/ccViewer; Qt and the other dependencies are found where they are installed
+elseif( UNIX AND NOT APPLE )
 	include( GNUInstallDirs )
-	set( UNIX_INSTALL_SHARED_CC_LIB_DESTINATION "${CMAKE_INSTALL_FULL_LIBDIR}/cloudcompare" )
-	if( APPLE )
-		# relative to the installing file (executables in bin, plugins in lib/cloudcompare/plugins,
-		# libraries in lib/cloudcompare), so that the installation can be relocated
-		list( APPEND CMAKE_INSTALL_RPATH
-			"@loader_path/../${CMAKE_INSTALL_LIBDIR}/cloudcompare"
-			"@loader_path/.."
-			"@loader_path"
-		)
-	else()
-		# keeps any CMAKE_INSTALL_RPATH set by the caller (e.g. a package manager)
-		list( APPEND CMAKE_INSTALL_RPATH ${UNIX_INSTALL_SHARED_CC_LIB_DESTINATION} )
-	endif()
-	set( INSTALL_DESTINATIONS ${CMAKE_INSTALL_PREFIX})
+	set( LINUX_INSTALL_SHARED_DESTINATION "${CMAKE_INSTALL_PREFIX}/cloudComPy" )
+	set( INSTALL_DESTINATIONS "${CMAKE_INSTALL_PREFIX}/cloudComPy" )
+	set( CMAKE_INSTALL_RPATH ${LINUX_INSTALL_SHARED_DESTINATION} )
 endif()
+
+message( STATUS "CLOUDCOMPARE_DEST_FOLDER: ${CLOUDCOMPARE_DEST_FOLDER}" )
 
 # Load advanced scripts
 include( CMakeInclude )

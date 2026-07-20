@@ -73,11 +73,20 @@ if ( OPTION_USE_SHAPE_LIB )
         TestData.qrc
     )
 
-    target_link_libraries( TestShpFilter
-        PRIVATE
-            QCC_IO_LIB
-            Qt6::Test
-    )
+	if( NOT APPLE )
+        target_link_libraries( TestShpFilter
+            PRIVATE
+                QCC_IO_LIB
+                Qt6::Test
+    		    "-static-libstdc++"
+		)
+    else()
+        target_link_libraries( TestShpFilter
+            PRIVATE
+                QCC_IO_LIB
+                Qt6::Test
+        )
+	endif()
 
     add_test( NAME TestShpFilter COMMAND TestShpFilter )
 

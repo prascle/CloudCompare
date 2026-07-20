@@ -148,7 +148,6 @@ CC_FILE_ERROR ObjFilter::saveToFile(ccHObject* entity, const QString& filename, 
 
 	stream << "# " << FileIO::createdBy() << "\n";
 	stream << "# " << FileIO::createdDateTime() << "\n";
-
 	if (file.error() != QFile::NoError)
 	{
 		return CC_FERR_WRITING;
