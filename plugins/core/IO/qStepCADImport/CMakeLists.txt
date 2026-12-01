@@ -55,7 +55,12 @@ if ( PLUGIN_IO_QSTEP )
         foreach( oc_lib ${OC_LIBRARIES} )
 			list( APPEND OC_DLLS "${OPENCASCADE_DLL_DIR}/${oc_lib}.dll" )
 		endforeach()
-		list( APPEND OC_DLLS "${OPENCASCADE_TBB_DLL_DIR}/tbb.dll" )
+		# oneTBB (2021+) renames tbb.dll to tbb12.dll; ship what the environment provides
+		if( EXISTS "${OPENCASCADE_TBB_DLL_DIR}/tbb12.dll" )
+			list( APPEND OC_DLLS "${OPENCASCADE_TBB_DLL_DIR}/tbb12.dll" )
+		else()
+			list( APPEND OC_DLLS "${OPENCASCADE_TBB_DLL_DIR}/tbb.dll" )
+		endif()
 		list( APPEND OC_DLLS "${OPENCASCADE_TBB_DLL_DIR}/tbbmalloc.dll" )
 		
 		#message( ${OC_DLLS} )
