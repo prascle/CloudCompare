@@ -52,6 +52,7 @@
 #include <fstream>
 #include <sstream>
 #include <iostream>
+#include <memory>
 
 #if defined(_OPENMP)
 //OpenMP
@@ -123,13 +124,14 @@ bool CSF::Apply(const wl::PointCloud& csfPointCloud,
 #endif
 
 		//do the filtering
-		QProgressDialog pDlg(parent);
-		pDlg.setWindowTitle("CSF");
-		pDlg.setLabelText(QObject::tr("Cloth deformation\n%1 x %2 particles").arg(cloth.num_particles_width).arg(cloth.num_particles_height));
-		pDlg.setRange(0, params.iterations);
+		std::unique_ptr<QProgressDialog> pDlg;
 		if (app) // no progress dialog without a GUI interface (Python API)
 		{
-			pDlg.show();
+			pDlg.reset(new QProgressDialog(parent));
+			pDlg->setWindowTitle("CSF");
+			pDlg->setLabelText(QObject::tr("Cloth deformation\n%1 x %2 particles").arg(cloth.num_particles_width).arg(cloth.num_particles_height));
+			pDlg->setRange(0, params.iterations);
+			pDlg->show();
 			QCoreApplication::processEvents();
 		}
 
@@ -146,18 +148,24 @@ bool CSF::Apply(const wl::PointCloud& csfPointCloud,
 				break;
 			}
 
-			pDlg.setValue(i);
-			QCoreApplication::processEvents();
-
-			if (pDlg.wasCanceled())
+			if (pDlg)
 			{
-				wasCancelled = true;
-				break;
+				pDlg->setValue(i);
+				QCoreApplication::processEvents();
+
+				if (pDlg->wasCanceled())
+				{
+					wasCancelled = true;
+					break;
+				}
 			}
 		}
 		
-		pDlg.close();
-		QCoreApplication::processEvents();
+		if (pDlg)
+		{
+			pDlg->close();
+			QCoreApplication::processEvents();
+		}
 
 		if (app)
 		{
