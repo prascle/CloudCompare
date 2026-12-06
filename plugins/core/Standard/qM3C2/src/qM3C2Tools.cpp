@@ -17,6 +17,9 @@
 
 #include "qM3C2Tools.h"
 
+// system
+#include <memory>
+
 //CCCoreLib
 #include <Neighbourhood.h>
 #include <DistanceComputationTools.h>
@@ -621,8 +624,12 @@ bool qM3C2Tools::GuessBestParams(	ccPointCloud* cloud1,
 		ccOctree::Shared octree1 = cloud1->getOctree();
 		if (!octree1)
 		{
-			ccProgressDialog pDlg(true, app ? app->getMainWindow() : nullptr);
-			octree1 = cloud1->computeOctree(&pDlg);
+			std::unique_ptr<ccProgressDialog> pDlgPtr;
+			if (app) // no progress dialog without a GUI interface (Python API)
+			{
+				pDlgPtr.reset(new ccProgressDialog(true, app->getMainWindow()));
+			}
+			octree1 = cloud1->computeOctree(pDlgPtr ? static_cast<CCCoreLib::GenericProgressCallback*>(pDlgPtr.get()) : nullptr);
 			if (!octree1)
 			{
 				//failed to compute octree (not enough memory?)

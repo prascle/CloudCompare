@@ -23,6 +23,9 @@
 //CloudCompare
 #include <ccMainAppInterface.h>
 
+// system
+#include <memory>
+
 //CCCoreLib
 #include <CloudSamplingTools.h>
 #include <ReferenceCloud.h>
@@ -298,9 +301,15 @@ bool qCanupoProcess::Classify(	QString classifierFilename,
 		descriptorID = classifiers[0].descriptorID;
 	}
 
-	//progress dialog
-	ccProgressDialog pDlg(true, parentWidget);
-	pDlg.setAutoClose(false);
+	//progress dialog (no progress dialog without a GUI parent widget: Python API)
+	std::unique_ptr<ccProgressDialog> pDlgPtr;
+	ccProgressDialog* pDlg = nullptr;
+	if (parentWidget)
+	{
+		pDlgPtr.reset(new ccProgressDialog(true, parentWidget));
+		pDlg = pDlgPtr.get();
+		pDlg->setAutoClose(false);
+	}
 
 	//does the core point cloud has associated meta-data?
 	QVariant mscMetaData;
@@ -381,7 +390,7 @@ bool qCanupoProcess::Classify(	QString classifierFilename,
 			ccOctree::Shared octree = cloud->getOctree();
 			if (!octree)
 			{
-				octree = cloud->computeOctree(&pDlg);
+				octree = cloud->computeOctree(pDlg);
 				if (!octree)
 				{
 					if (app)
@@ -462,7 +471,7 @@ bool qCanupoProcess::Classify(	QString classifierFilename,
 					errorStr,
 					descriptorID,
 					params.maxThreadCount,
-					&pDlg,
+					pDlg,
 					octree.data()
 #ifdef COMPILE_PRIVATE_CANUPO
 					, generateRoughnessSF ? &coreRoughnessSFs : nullptr
@@ -494,7 +503,7 @@ bool qCanupoProcess::Classify(	QString classifierFilename,
 				else
 				{
 					corePointsOctree = new CCCoreLib::DgmOctree(corePoints);
-					if (!corePointsOctree->build(&pDlg))
+					if (!corePointsOctree->build(pDlg))
 					{
 						if (app)
 							app->dispToConsole("Failed to compute core points octree! (not enough memory?)", ccMainAppInterface::ERR_CONSOLE_MESSAGE);
@@ -533,12 +542,15 @@ bool qCanupoProcess::Classify(	QString classifierFilename,
 				CCCoreLib::ScalarField* sf = cloud->getCurrentDisplayedScalarField();
 				assert(!params.useActiveSFForConfidence || sf);
 
-				// progress notification
-				pDlg.reset();
-				pDlg.setInfo(QObject::tr("Remaining points to classify: %1\nSource points: %2").arg(pendingPoints.size()).arg(cloud->size()));
-				pDlg.setMethodTitle(QObject::tr("Classification"));
-				CCCoreLib::NormalizedProgress nProgress(&pDlg, corePoints->size());
-				pDlg.start();
+				// progress notification (skipped without a GUI parent widget)
+			if (pDlg)
+			{
+					pDlg->reset();
+					pDlg->setInfo(QObject::tr("Remaining points to classify: %1\nSource points: %2").arg(pendingPoints.size()).arg(cloud->size()));
+					pDlg->setMethodTitle(QObject::tr("Classification"));
+					pDlg->start();
+			}
+				CCCoreLib::NormalizedProgress nProgress(pDlg, corePoints->size());
 
 				//while unreliable points remain
 				while (!pendingPoints.empty())
@@ -915,11 +927,14 @@ bool qCanupoProcess::Classify(	QString classifierFilename,
 #endif
 
 					//progress notification
-					pDlg.reset();
-					pDlg.setInfo(QObject::tr("Core points: %1\nSource points: %2").arg(corePoints->size()).arg(cloud->size()));
-					pDlg.setMethodTitle(QObject::tr("Labelling"));
-					CCCoreLib::NormalizedProgress nProgress(&pDlg, cloud->size());
-					pDlg.start();
+					if (pDlg)
+					{
+						pDlg->reset();
+						pDlg->setInfo(QObject::tr("Core points: %1\nSource points: %2").arg(corePoints->size()).arg(cloud->size()));
+						pDlg->setMethodTitle(QObject::tr("Labelling"));
+						pDlg->start();
+					}
+					CCCoreLib::NormalizedProgress nProgress(pDlg, cloud->size());
 
 					bool error = false;
 					CCCoreLib::ReferenceCloud Yk(corePoints);
