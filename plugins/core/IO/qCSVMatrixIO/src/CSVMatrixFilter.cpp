@@ -59,31 +59,37 @@ CC_FILE_ERROR CSVMatrixFilter::loadFile(const QString&  filename,
                                         ccHObject&      container,
                                         LoadParameters& parameters)
 {
-	CSVMatrixOpenDialog openDlg(nullptr);
-	openDlg.lineEditSeparator->setText(s_separator);
-	openDlg.xDoubleSpinBox->setValue(s_xSpacing);
-	openDlg.yDoubleSpinBox->setValue(s_ySpacing);
-	openDlg.inverseRowCheckBox->setChecked(s_inverseRows);
-	openDlg.loadAsMeshCheckBox->setChecked(s_loadAsMesh);
-	openDlg.useTextureCheckBox->setChecked(s_useTexture);
+	QString textureFilename;
 
-	if (!openDlg.exec())
+	if (parameters.parentWidget) // no dialog without a GUI interface (Python API)
 	{
-		return CC_FERR_CANCELED_BY_USER;
+		CSVMatrixOpenDialog openDlg(nullptr);
+		openDlg.lineEditSeparator->setText(s_separator);
+		openDlg.xDoubleSpinBox->setValue(s_xSpacing);
+		openDlg.yDoubleSpinBox->setValue(s_ySpacing);
+		openDlg.inverseRowCheckBox->setChecked(s_inverseRows);
+		openDlg.loadAsMeshCheckBox->setChecked(s_loadAsMesh);
+		openDlg.useTextureCheckBox->setChecked(s_useTexture);
+	
+		if (!openDlg.exec())
+		{
+			return CC_FERR_CANCELED_BY_USER;
+		}
+	
+		if (openDlg.lineEditSeparator->text().isEmpty())
+		{
+			ccLog::Warning(QString("[CSVMatrixFilter] Invalid separator!"));
+			return CC_FERR_BAD_ARGUMENT;
+		}
+	
+		s_separator   = openDlg.lineEditSeparator->text().at(0);
+		s_xSpacing    = openDlg.xDoubleSpinBox->value();
+		s_ySpacing    = openDlg.yDoubleSpinBox->value();
+		s_inverseRows = openDlg.inverseRowCheckBox->isChecked();
+		s_loadAsMesh  = openDlg.loadAsMeshCheckBox->isChecked();
+		s_useTexture  = openDlg.useTextureCheckBox->isChecked();
+		textureFilename = openDlg.textureFilenameLineEdit->text();
 	}
-
-	if (openDlg.lineEditSeparator->text().isEmpty())
-	{
-		ccLog::Warning(QString("[CSVMatrixFilter] Invalid separator!"));
-		return CC_FERR_BAD_ARGUMENT;
-	}
-
-	s_separator   = openDlg.lineEditSeparator->text().at(0);
-	s_xSpacing    = openDlg.xDoubleSpinBox->value();
-	s_ySpacing    = openDlg.yDoubleSpinBox->value();
-	s_inverseRows = openDlg.inverseRowCheckBox->isChecked();
-	s_loadAsMesh  = openDlg.loadAsMeshCheckBox->isChecked();
-	s_useTexture  = openDlg.useTextureCheckBox->isChecked();
 
 	QFile file(filename);
 	if (!file.open(QFile::ReadOnly | QFile::Text))
@@ -96,7 +102,7 @@ CC_FILE_ERROR CSVMatrixFilter::loadFile(const QString&  filename,
 	int           row       = 0;
 	CC_FILE_ERROR result    = CC_FERR_NO_ERROR;
 	ccPointCloud* cloud     = new ccPointCloud();
-	while (file.error() == QFile::NoError && !file.atEnd())
+	while (file.error() == QFile::NoError && !stream.atEnd())
 	{
 		QString line = stream.readLine();
 		++lineIndex;
@@ -202,7 +208,7 @@ CC_FILE_ERROR CSVMatrixFilter::loadFile(const QString&  filename,
 		// texture
 		if (s_useTexture)
 		{
-			QString filename = openDlg.textureFilenameLineEdit->text();
+			QString filename = textureFilename;
 			QImage  texture;
 			if (!texture.load(filename))
 			{
