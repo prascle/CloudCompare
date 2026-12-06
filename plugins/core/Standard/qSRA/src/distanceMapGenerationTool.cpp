@@ -17,6 +17,9 @@
 
 #include "distanceMapGenerationTool.h"
 
+// system
+#include <memory>
+
 //qCC
 #include <ccMainAppInterface.h>
 
@@ -314,11 +317,15 @@ bool DistanceMapGenerationTool::ComputeRadialDist(	ccPointCloud* cloud,
 		const unsigned char dim1 = static_cast<unsigned char>(profileDesc.revolDim < 2 ? profileDesc.revolDim + 1 : 0);
 		const unsigned char dim2 = (dim1 < 2 ? dim1 + 1 : 0);
 
-		ccProgressDialog dlg(true, app ? app->getMainWindow() : nullptr);
-		dlg.setMethodTitle(QObject::tr("Cloud to profile radial distance"));
-		dlg.setInfo(QObject::tr("Polyline: %1 vertices\nCloud: %2 points").arg(vertexCount).arg(pointCount));
-		dlg.start();
-		CCCoreLib::NormalizedProgress nProgress(static_cast<CCCoreLib::GenericProgressCallback*>(&dlg), pointCount);
+		std::unique_ptr<ccProgressDialog> dlgPtr;
+		if (app) // no progress dialog without a GUI interface (Python API)
+		{
+			dlgPtr.reset(new ccProgressDialog(true, app->getMainWindow()));
+			dlgPtr->setMethodTitle(QObject::tr("Cloud to profile radial distance"));
+			dlgPtr->setInfo(QObject::tr("Polyline: %1 vertices\nCloud: %2 points").arg(vertexCount).arg(pointCount));
+			dlgPtr->start();
+		}
+		CCCoreLib::NormalizedProgress nProgress(dlgPtr ? static_cast<CCCoreLib::GenericProgressCallback*>(dlgPtr.get()) : nullptr, pointCount);
 
 		for (unsigned i = 0; i < pointCount; ++i)
 		{
