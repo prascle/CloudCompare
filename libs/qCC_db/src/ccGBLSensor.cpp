@@ -25,8 +25,14 @@
 // Qt
 #include <QCoreApplication>
 
+// system
+#include <memory>
+
 // maximum depth buffer dimension (width or height)
 static const int s_MaxDepthBufferSize = (1 << 14); // 16384
+
+// display (or not) the progress dialog during the depth buffer computation (disabled by the Python API)
+static bool sProgressDialogEnabled = true;
 
 enum Errors
 {
@@ -54,6 +60,11 @@ QString ccGBLSensor::GetErrorString(int errorCode)
 	}
 
 	return QString("unknown error (code: %i)").arg(errorCode);
+}
+
+void ccGBLSensor::SetProgressDialogEnabled(bool state)
+{
+	sProgressDialogEnabled = state;
 }
 
 ccGBLSensor::ccGBLSensor(ROTATION_ORDER rotOrder /*=YAW_THEN_PITCH*/)
@@ -772,13 +783,16 @@ bool ccGBLSensor::computeDepthBuffer(CCCoreLib::GenericCloud* theCloud, int& err
 
 		theCloud->placeIteratorAtBeginning();
 		{
-			// progress bar
-			ccProgressDialog              pdlg(true);
-			CCCoreLib::NormalizedProgress nprogress(&pdlg, pointCount);
-			pdlg.setMethodTitle(QObject::tr("Depth buffer"));
-			pdlg.setInfo(QObject::tr("Points: %L1").arg(pointCount));
-			pdlg.start();
-			QCoreApplication::processEvents();
+			// progress bar (no dialog when driven by the Python API)
+			std::unique_ptr<ccProgressDialog> pdlg(sProgressDialogEnabled ? new ccProgressDialog(true) : nullptr);
+			CCCoreLib::NormalizedProgress nprogress(pdlg.get(), pointCount);
+			if (pdlg)
+			{
+				pdlg->setMethodTitle(QObject::tr("Depth buffer"));
+				pdlg->setInfo(QObject::tr("Points: %L1").arg(pointCount));
+				pdlg->start();
+				QCoreApplication::processEvents();
+			}
 
 			for (unsigned i = 0; i < pointCount; ++i)
 			{

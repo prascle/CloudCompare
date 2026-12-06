@@ -98,6 +98,11 @@ class QCC_DB_LIB_API ccGBLSensor : public ccSensor
 	static QString GetErrorString(int errorCode);
 
   public: // setters and getters
+	//! Sets whether the depth buffer computation displays a progress dialog
+	/** Disabled by the Python API (CloudComPy) to run without any GUI.
+	 **/
+	static void SetProgressDialogEnabled(bool state);
+
 	//! Sets the pitch scanning limits
 	/** \param minPhi min pitch angle (in radians)
 	    \param maxPhi max pitch angle (in radians)
