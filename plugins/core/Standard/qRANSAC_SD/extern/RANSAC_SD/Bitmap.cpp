@@ -1083,7 +1083,12 @@ void ComponentLoops(const MiscLib::Vector< int > &componentImg, size_t uextent,
 					x, y, prevx, prevy, &nextx, &nexty))
 					break;
 			}
-			if(checkEdge > 3)
+			// The loop above exits with checkEdge == 3 when no edge was found.
+			// The original guard (checkEdge > 3) was dead code and let the walk
+			// continue with uninitialized/stale nextx, nexty, moving to arbitrary
+			// coordinates and reading/writing out of the component image bounds
+			// (heap-buffer-overflow reported by ASan on Windows).
+			if(checkEdge >= 3)
 				return;
 			x = static_cast<int>(nextx);
 			y = static_cast<int>(nexty);
