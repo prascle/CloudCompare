@@ -1,6 +1,7 @@
 #ifndef MiscLib__ALIGNEDALLOCATOR_HEADER__
 #define MiscLib__ALIGNEDALLOCATOR_HEADER__
 #include <memory>
+#include <stdlib.h> // posix_memalign
 #ifndef __APPLE__
 #include <malloc.h>
 #else
@@ -27,7 +28,19 @@
 #endif // !_mm_free
 #ifndef a_malloc
 #ifndef __APPLE__
-#define a_malloc(sz, align) aligned_alloc((align), (sz))
+// C11 requires the size passed to aligned_alloc to be a multiple of the
+// alignment: glibc silently accepts any size, but sanitizers reject the call
+// (ASan CI run: aligned_alloc(8, 28) in BitmapPrimitiveShape::BuildBitmap).
+// posix_memalign has no such requirement and keeps the requested block size
+// exact, so out-of-bounds accesses stay detectable right after the buffer.
+static inline void *a_malloc_posix(size_t sz, size_t align)
+{
+	void *ptr = 0;
+	if(posix_memalign(&ptr, align, sz) != 0)
+		return 0;
+	return ptr;
+}
+#define a_malloc(sz, align) a_malloc_posix((sz), (align))
 #else
 #define a_malloc(sz, align) malloc(sz) // OSX aligns all allocations to 16 byte boundaries (except valloc which aligns to page boundaries) - so specific alignment requests are ignored.
 #endif
