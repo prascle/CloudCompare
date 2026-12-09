@@ -28,7 +28,7 @@ class ccMainAppInterface;
 	application to the Rangitikei canyon (N-Z)", Lague, D., Brodu, N. and Leroux, J.,
 	2013, ISPRS journal of Photogrammmetry and Remote Sensing
 **/
-class qM3C2Process
+class QM3C2_PLUGIN_LIB_API qM3C2Process
 {
 public:
 	
