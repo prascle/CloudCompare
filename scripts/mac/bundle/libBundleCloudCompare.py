@@ -142,8 +142,21 @@ class CCBundler:
         for binary in binaries:
             for rpath in CCBundler._get_rpath(binary):
                 if not rpath.startswith("@"):
-                    subprocess.run(["install_name_tool", "-delete_rpath", rpath, str(binary)], check=True)
-                    removed_count += 1
+                    # the cleanup is best-effort: in a fat binary, an rpath can be
+                    # present only in some architecture slices (e.g. the prebuilt
+                    # FBX SDK carries the upstream CI rpath on one slice only),
+                    # and install_name_tool refuses to delete an rpath that is
+                    # missing from any slice, so tolerate and warn instead of
+                    # aborting the whole bundle cleanup
+                    try:
+                        subprocess.run(["install_name_tool", "-delete_rpath", rpath, str(binary)], check=True)
+                        removed_count += 1
+                    except subprocess.CalledProcessError:
+                        logger.warning(
+                            "rpath %s not removed from %s (missing from some architecture slices)",
+                            rpath,
+                            binary,
+                        )
         logger.info("rpaths pointing outside the bundle removed: %i", removed_count)
 
     def _get_lib_dependencies(self, mainlib: Path) -> tuple[list[str], list[str]]:
